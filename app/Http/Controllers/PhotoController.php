@@ -44,6 +44,48 @@ class PhotoController extends Controller
         $page = max(1, min($pages, (int) $r->query('page', 1)));
         return response()->json(['visits' => array_slice(array_reverse($entries), ($page-1)*50, 50), 'page' => $page, 'pages' => $pages, 'total' => $total])->header('Cache-Control', 'no-store');
     }
+    private function recordDownload(Request $r, string $scope, array $photos, ?string $name): void {
+        $cfIp = $r->header('CF-Connecting-IP');
+        $remoteIp = $r->server('REMOTE_ADDR');
+        $ip = filter_var($cfIp, FILTER_VALIDATE_IP) ? $cfIp : (filter_var($remoteIp, FILTER_VALIDATE_IP) ? $remoteIp : null);
+        $entry = json_encode([
+            'name' => $scope === 'admin' ? '管理者' : (trim($name ?? '') ?: null),
+            'scope' => $scope,
+            'ip' => $ip,
+            'ip_source' => filter_var($cfIp, FILTER_VALIDATE_IP) ? 'CF-Connecting-IP' : 'REMOTE_ADDR',
+            'downloaded_at' => now()->toIso8601String(),
+            'photos' => array_map(fn($p) => ['id' => $p['id'], 'name' => $p['name']], $photos),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n";
+        $path = storage_path('app/downloads.jsonl');
+        $file = fopen($path, 'ab');
+        if (!$file) abort(500);
+        @chmod($path, 0600);
+        try {
+            if (!flock($file, LOCK_EX)) abort(500);
+            if (fwrite($file, $entry) !== strlen($entry) || !fflush($file)) abort(500);
+            flock($file, LOCK_UN);
+        } finally { fclose($file); }
+    }
+    public function downloads(Request $r) {
+        abort_unless($this->scope($r) === 'admin', 403);
+        $path = storage_path('app/downloads.jsonl'); $entries = [];
+        if (is_file($path)) {
+            $file = fopen($path, 'rb');
+            if (!$file || !flock($file, LOCK_SH)) abort(500);
+            try { while (($line = fgets($file)) !== false) { $entry = json_decode($line, true); if (is_array($entry)) $entries[] = $entry; } }
+            finally { flock($file, LOCK_UN); fclose($file); }
+        }
+        $total = count($entries); $pages = max(1, (int) ceil($total / 50));
+        $page = max(1, min($pages, (int) $r->query('page', 1)));
+        return response()->json(['downloads' => array_slice(array_reverse($entries), ($page-1)*50, 50), 'page' => $page, 'pages' => $pages, 'total' => $total])->header('Cache-Control', 'no-store');
+    }
+    public function downloadOne(Request $r, string $id) {
+        $scope = $this->scope($r); abort_unless($r->isJson(), 415);
+        $data = $r->validate(['name' => 'nullable|string|max:80']);
+        $photo = $this->photo($r, $id);
+        $this->recordDownload($r, $scope, [$photo], $data['name'] ?? null);
+        return response()->download($photo['path'], basename($photo['name']), ['Cache-Control' => 'private, no-store']);
+    }
     private function images(): array {
         $root = realpath(env('PHOTOS_PATH', storage_path('app/photos')));
         if (!$root || !is_dir($root)) return [];
@@ -113,13 +155,15 @@ class PhotoController extends Controller
             }
             return response()->file($thumb,['Cache-Control'=>'private, no-store','X-Content-Type-Options'=>'nosniff']);
         }
-        return $r->query('download') ? response()->download($path,basename($p['name']),['Cache-Control'=>'private, no-store']) : response()->file($path,['Cache-Control'=>'private, no-store','X-Content-Type-Options'=>'nosniff']);
+        if ($r->query('download')) { $this->recordDownload($r, $this->scope($r), [$p], null); return response()->download($path,basename($p['name']),['Cache-Control'=>'private, no-store']); }
+        return response()->file($path,['Cache-Control'=>'private, no-store','X-Content-Type-Options'=>'nosniff']);
     }
     public function download(Request $r) {
         $scope=$this->scope($r); abort_unless($r->isJson(),415);
-        $data=$r->validate(['ids'=>'required|array|min:1|max:1000','ids.*'=>'required|string|distinct']);
+        $data=$r->validate(['ids'=>'required|array|min:1|max:1000','ids.*'=>'required|string|distinct','name'=>'nullable|string|max:80']);
         $photos=$this->images(); $permissions=$this->permissions(); $selected=[];
         foreach ($data['ids'] as $id) { abort_unless(isset($photos[$id]) && $this->visible($photos[$id],$scope,$permissions),404); $selected[]=$photos[$id]; }
+        $this->recordDownload($r, $scope, $selected, $data['name'] ?? null);
         return response()->streamDownload(function() use ($selected) {
             $offset=0; $central='';
             foreach ($selected as $i=>$p) {

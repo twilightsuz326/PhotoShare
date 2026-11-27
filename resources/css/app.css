@@ -11,3 +11,5 @@
 @media(max-width:700px){.photo-list .public-badges{display:flex}}
 
 .photo-filters{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0}.photo-filters button{border:1px solid #dce5df;background:#fff;color:#70877e;border-radius:4px;padding:9px 16px;font-size:12px}.photo-filters button.active{background:#315d4d;border-color:#315d4d;color:#fff}
+
+.download-log-entry{padding:14px 10px;border-bottom:1px solid #eef2ee}.download-log-meta{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;color:#748a7d;font-size:12px}.download-log-meta strong{color:#405b4d}.download-log-photos{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.download-log-photos span{background:#f2f6f3;color:#5f796a;padding:5px 8px;border-radius:3px;font-size:11px;overflow-wrap:anywhere}

@@ -8,6 +8,8 @@ Route::get('/photos', [PhotoController::class, 'index']);
 Route::get('/file/{id}', [PhotoController::class, 'file']);
 Route::post('/permissions/{id}', [PhotoController::class, 'permission']);
 Route::post('/download', [PhotoController::class, 'download']);
+Route::post('/download/{id}', [PhotoController::class, 'downloadOne']);
+Route::get('/downloads', [PhotoController::class, 'downloads']);
 
 Route::post('/visits', [PhotoController::class, 'recordVisit']);
 Route::get('/visits', [PhotoController::class, 'visits']);
