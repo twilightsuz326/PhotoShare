@@ -1,0 +1,11 @@
+services:
+  photoshare:
+    image: mysql_phpmyadmin-apache_vulnmanagement
+    container_name: photoshare_container
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:7071:80"
+    volumes:
+      - ./apache.conf:/etc/apache2/sites-enabled/000-default.conf:ro
+      - ./:/var/www/VulnManagement
+      - ${PHOTO_SOURCE:-./storage/app/photos}:/photos:ro

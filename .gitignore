@@ -1,0 +1,45 @@
+# Credentials and local settings
+/.env
+/.env.*
+!/.env.example
+*.pem
+*.key
+
+# Dependencies and generated files
+/node_modules/
+/vendor/
+/public/build/
+/bootstrap/cache/*
+!/bootstrap/cache/.gitkeep
+.DS_Store
+
+# Runtime data, including photos, uploads, logs, sessions and cache
+/storage/**
+!/storage/**/
+!/storage/**/.gitkeep
+
+# Media should never be committed accidentally
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
+*.[hH][eE][iI][cC]
+*.[hH][eE][iI][fF]
+*.[wW][eE][bB][pP]
+*.[gG][iI][fF]
+*.[aA][vV][iI][fF]
+*.[tT][iI][fF]
+*.[tT][iI][fF][fF]
+*.[mM][pP]4
+*.[mM][oO][vV]
+*.[mM]4[vV]
+*.[mM][kK][vV]
+*.[wW][eE][bB][mM]
+*.[aA][vV][iI]
+
+# Unused files inherited from the old container project
+/app/Http/Controllers/Mock/
+/app/Models/Guest.php
+/app/Models/Photo.php
+/app/Models/PhotoModerationLog.php
+/app/Models/Venue.php
+/app/Models/VenueDisplaySetting.php
