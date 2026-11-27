@@ -76,7 +76,9 @@ class PhotoController extends Controller
     }
     public function index(Request $r) {
         $scope = $this->scope($r); $permissions = $this->permissions();
-        $all = array_values(array_filter($this->images(), fn($p) => $this->visible($p,$scope,$permissions)));
+        $filter = $scope === 'admin' ? $r->query('filter', 'all') : 'all';
+        abort_unless(in_array($filter, ['all', 'family', 'friends'], true), 422);
+        $all = array_values(array_filter($this->images(), fn($p) => $this->visible($p,$scope,$permissions) && ($filter === 'all' || !empty($permissions[$p['id']][$filter]))));
         $total = count($all); $pages = max(1,(int)ceil($total/100)); $page = max(1,min($pages,(int)$r->query('page',1)));
         $items = array_map(fn($p) => ['id'=>$p['id'], 'name'=>$p['name'], 'family'=>(bool)($permissions[$p['id']]['family']??false), 'friends'=>(bool)($permissions[$p['id']]['friends']??false)], array_slice($all,($page-1)*100,100));
         $result = ['scope'=>$scope,'photos'=>$items,'total'=>$total,'page'=>$page,'pages'=>$pages];
