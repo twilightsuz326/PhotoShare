@@ -43,3 +43,6 @@
 /app/Models/PhotoModerationLog.php
 /app/Models/Venue.php
 /app/Models/VenueDisplaySetting.php
+
+# Generated artwork used by the social preview
+!/public/ogp-wedding.jpg
